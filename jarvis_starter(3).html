@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050b16">
+<title>JARVIS • Personal Assistant</title>
+<style>
+:root{--bg:#050b16;--panel:#0a1728;--line:#16466a;--cyan:#51dfff;--blue:#168bff;--muted:#86a9c2;--white:#e9f8ff}
+*{box-sizing:border-box} body{margin:0;background:radial-gradient(ellipse at 50% 20%,#0c2740 0%,#071321 38%,var(--bg) 78%);color:var(--white);font-family:Inter,system-ui,Arial,sans-serif;min-height:100vh}
+.app{max-width:760px;margin:auto;padding:env(safe-area-inset-top) 16px calc(22px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 2px 12px;border-bottom:1px solid #15354e}
+.brand{letter-spacing:.22em;font-size:13px;color:var(--cyan);font-weight:800}.status{font-size:11px;color:#8fe6ff;letter-spacing:.12em}.status:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#48f0c0;box-shadow:0 0 10px #48f0c0;margin-right:7px}
+.clock{text-align:center;color:var(--muted);font-size:13px;margin:17px 0 3px}.time{text-align:center;font-size:28px;letter-spacing:.12em;font-variant-numeric:tabular-nums}
+.core-wrap{display:grid;place-items:center;padding:22px 0 15px}.core{width:min(52vw,220px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;position:relative;background:radial-gradient(circle,#0c3551 0 25%,#071a2b 47%,#07111f 65%);border:1px solid #3bcfff;box-shadow:0 0 18px #168bff66,inset 0 0 28px #168bff55;cursor:pointer;user-select:none}
+.core:before,.core:after{content:"";position:absolute;inset:9px;border-radius:50%;border:2px dashed #43cfff99;animation:spin 18s linear infinite}.core:after{inset:23px;border:1px solid #4cdcff88;animation:spin 12s linear infinite reverse}
+.core.listening{box-shadow:0 0 32px #35f6ff,inset 0 0 38px #168bff99;animation:pulse 1.1s ease-in-out infinite}
+.core-label{z-index:1;text-align:center;color:#baf4ff;letter-spacing:.18em;font-size:12px}.core-label strong{display:block;font-size:20px;letter-spacing:.12em;margin-bottom:5px}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{filter:brightness(1.6)}}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:10px 0 16px}.tile{background:#091a2a;border:1px solid #153e5b;border-radius:12px;padding:12px 8px;text-align:center;min-width:0}.tile small{display:block;color:var(--muted);font-size:10px;letter-spacing:.12em}.tile b{display:block;margin-top:6px;font-size:14px;font-variant-numeric:tabular-nums}
+.panel{background:#081727cc;border:1px solid #17415e;border-radius:15px;overflow:hidden}.panel-head{padding:12px 14px;border-bottom:1px solid #15354e;color:var(--cyan);font-size:11px;letter-spacing:.16em;display:flex;justify-content:space-between}.messages{height:220px;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}.msg{max-width:88%;padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.45;white-space:pre-wrap}.bot{align-self:flex-start;background:#102b40;border:1px solid #1d5475}.user{align-self:flex-end;background:#073d60;border:1px solid #168bff}
+.controls{display:flex;gap:8px;padding:10px;border-top:1px solid #15354e}.controls input{min-width:0;flex:1;background:#04101d;border:1px solid #1b4b6c;color:white;border-radius:10px;padding:12px;font-size:14px;outline:none}.btn{border:1px solid #2388b8;background:#0a2940;color:#c9f6ff;border-radius:10px;padding:10px 13px;font-weight:700}.btn.primary{background:linear-gradient(135deg,#087bb5,#07518d);border-color:#48dfff}.btn:active{transform:scale(.97)}
+.shortcuts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.shortcuts button{font-size:12px;padding:11px 5px}.note{color:#7395ad;font-size:11px;line-height:1.5;margin:13px 3px}.settings{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.settings label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}.settings select{background:#071a2a;color:#dff8ff;border:1px solid #1b4b6c;border-radius:8px;padding:7px}
+@media(min-width:600px){.messages{height:270px}.app{padding-top:22px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div class="brand">STARK INDUSTRIES <span style="color:#668ba6">/</span> J.A.R.V.I.S.</div><div class="status">SYSTEM ONLINE</div></header>
+<div class="clock" id="date">INITIALISING</div><div class="time" id="time">--:--:--</div>
+<div class="core-wrap"><button class="core" id="mic" aria-label="Start voice input"><span class="core-label"><strong>J.A.R.V.I.S.</strong><span id="coreState">TAP TO SPEAK</span></span></button></div>
+<div class="grid">
+<div class="tile"><small>LOCAL TIME</small><b id="miniTime">--:--</b></div>
+<div class="tile"><small>BATTERY</small><b id="battery">Checking…</b></div>
+<div class="tile"><small>VOICE</small><b id="voiceState">READY</b></div>
+</div>
+<section class="panel">
+<div class="panel-head"><span>COMMUNICATION CHANNEL</span><span id="connection">LOCAL MODE</span></div>
+<div class="messages" id="messages"><div class="msg bot">Good day. JARVIS interface initialised. I am running in local demo mode. Ask me for the time, date, or help with the available commands.</div></div>
+<form class="controls" id="chatForm"><input id="prompt" autocomplete="off" placeholder="Talk to JARVIS…" aria-label="Message JARVIS"><button class="btn primary" type="submit">SEND</button></form>
+</section>
+<div class="shortcuts">
+<button class="btn" id="speakBtn">SPEAK</button>
+<button class="btn" id="testMicBtn">TEST MIC</button>
+<button class="btn" id="clearBtn">CLEAR CHAT</button>
+</div>
+<div class="settings">
+<label>Speech voice <select id="voiceSelect"><option value="">British voice (automatic)</option></select></label>
+<label><input type="checkbox" id="autoSpeak" checked> Speak replies</label>
+</div>
+<p class="note" id="diagnostic">Prototype 1.1 • Checking microphone support… Full AI conversation is not connected yet. This prototype does not need a subscription.</p>
+<p class="note">If microphone access is blocked for this local file, JARVIS must be opened from a secure HTTPS website. A downloaded HTML file cannot force Android or Chrome to grant microphone access.</p>
+</div>
+<script>
+(function(){
+  function init(){
+    const $=function(id){return document.getElementById(id)};
+    const messages=$('messages');
+    if(!messages){document.body.insertAdjacentHTML('beforeend','<p style="color:white">JARVIS could not initialise: interface elements missing.</p>');return;}
+    function add(text,who){
+      const el=document.createElement('div');el.className='msg '+(who||'bot');el.textContent=text;
+      messages.appendChild(el);messages.scrollTop=messages.scrollHeight;
+      try{localStorage.setItem('jarvis-history',messages.innerHTML)}catch(e){}
+    }
+    try{const old=localStorage.getItem('jarvis-history');if(old)messages.innerHTML=old}catch(e){}
+    function tick(){
+      const d=new Date();
+      $('time').textContent=d.toLocaleTimeString('en-GB');
+      $('miniTime').textContent=d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+      $('date').textContent=d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+    }
+    tick();window.setInterval(tick,1000);
+    $('coreState').textContent='TAP TO SPEAK';
+    $('diagnostic').textContent='Interface loaded. Voice recognition support: '+(('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)?'detected':'not available in this browser')+'.';
+    if(navigator.getBattery){
+      navigator.getBattery().then(function(b){
+        function battery(){ $('battery').textContent=Math.round(b.level*100)+'%'+(b.charging?' (charging)':''); }
+        battery();b.addEventListener('levelchange',battery);b.addEventListener('chargingchange',battery);
+      }).catch(function(){$('battery').textContent='Unavailable'});
+    } else {$('battery').textContent='Unavailable';}
+    let voices=[];
+    function loadVoices(){
+      if(!window.speechSynthesis)return;
+      voices=window.speechSynthesis.getVoices();
+      const sel=$('voiceSelect');sel.innerHTML='<option value="">British voice (automatic)</option>';
+      voices.forEach(function(v,i){if(v.lang&&v.lang.toLowerCase().indexOf('en-gb')===0){
+        const opt=document.createElement('option');opt.value=String(i);opt.textContent=v.name;sel.appendChild(opt);
+      }});
+    }
+    if(window.speechSynthesis){loadVoices();window.speechSynthesis.onvoiceschanged=loadVoices;}
+    function say(text){
+      if(!window.speechSynthesis){add('Speech output is not supported in this browser.');return;}
+      window.speechSynthesis.cancel();
+      const u=new SpeechSynthesisUtterance(text);
+      const selected=$('voiceSelect').value;
+      let voice=selected!==''?voices[Number(selected)]:voices.find(function(v){return v.lang&&v.lang.toLowerCase().indexOf('en-gb')===0});
+      if(voice)u.voice=voice;u.lang=voice?voice.lang:'en-GB';u.rate=.96;u.pitch=.88;
+      window.speechSynthesis.speak(u);
+    }
+    function answer(q){
+      const t=q.toLowerCase();let r;
+      if(/hello|hi|hey|good morning|good afternoon/.test(t))r='Good day. How can I help you?';
+      else if(t.indexOf('time')!==-1)r='The time is '+new Date().toLocaleTimeString('en-GB')+'.';
+      else if(t.indexOf('date')!==-1||t.indexOf('day')!==-1)r='Today is '+new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.';
+      else if(t.indexOf('battery')!==-1)r='Battery status: '+$('battery').textContent+'.';
+      else if(t.indexOf('name')!==-1||t.indexOf('who are you')!==-1)r='I am JARVIS, your personal assistant interface.';
+      else if(t.indexOf('help')!==-1||t.indexOf('commands')!==-1)r='Try asking for the time, date, battery status, or say hello. Full AI is not connected yet.';
+      else r='I received that. My local demo brain is limited. A real AI connection is the next upgrade.';
+      add(r);if($('autoSpeak').checked)say(r);
+    }
+    $('chatForm').addEventListener('submit',function(e){
+      e.preventDefault();const q=$('prompt').value.trim();if(!q)return;
+      add(q,'user');$('prompt').value='';answer(q);
+    });
+    $('speakBtn').onclick=function(){say(messages.lastElementChild?messages.lastElementChild.textContent:'JARVIS is ready.');};
+    $('clearBtn').onclick=function(){messages.innerHTML='';try{localStorage.removeItem('jarvis-history')}catch(e){}add('Conversation cleared. Ready.');};
+    $('testMicBtn').onclick=async function(){
+      if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){add('This page cannot access the microphone. Open JARVIS from a secure HTTPS website in Chrome.');return;}
+      try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});stream.getTracks().forEach(function(track){track.stop()});add('Microphone permission is working. Now try the voice button.');}
+      catch(err){add('Microphone test: '+(err.name==='NotAllowedError'?'permission denied. Allow microphone access for Chrome in Android settings.':err.name==='NotFoundError'?'no microphone detected.':'browser blocked access ('+err.name+').'));}
+    };
+    const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+    let recognition=null;
+    if(Recognition){
+      recognition=new Recognition();recognition.lang='en-GB';recognition.interimResults=false;recognition.continuous=false;
+      recognition.onstart=function(){$('mic').classList.add('listening');$('coreState').textContent='LISTENING';$('voiceState').textContent='LISTENING';};
+      recognition.onend=function(){$('mic').classList.remove('listening');$('coreState').textContent='TAP TO SPEAK';$('voiceState').textContent='READY';};
+      recognition.onerror=function(e){add('Voice recognition error: '+e.error+'. You can still type messages.');};
+      recognition.onresult=function(e){const said=e.results[0][0].transcript;add(said,'user');answer(said);};
+      $('voiceState').textContent='VOICE API FOUND';
+    }else{$('voiceState').textContent='NOT SUPPORTED';$('coreState').textContent='TYPE BELOW';}
+    $('mic').onclick=function(){
+      if(!recognition){add('This browser does not support built-in speech recognition. The microphone button cannot transcribe speech here. Try Chrome on an HTTPS-hosted version.');return;}
+      if(!window.isSecureContext){add('Microphone speech recognition needs a secure HTTPS page. A downloaded local HTML file is restricted by Android browser security.');return;}
+      try{recognition.start();}catch(err){add('Voice input is already starting. Please wait a moment and try again.');}
+    };
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
+</body>
+</html>
